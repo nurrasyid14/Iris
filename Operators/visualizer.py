@@ -1,65 +1,47 @@
 # Operators/visualizer.py
 
 import plotly.express as px
-import plotly.graph_objects as go
 
-def visualizer(data, labels, title="Cluster Visualization"):
+def visualizer(data, labels, title="Cluster Visualization", save_html=False):
     """
     Visualizes clustering results using Plotly.
-    
-    Parameters:
-        data (list[list[float]]): Data points (2D or 3D).
-        labels (list[int]): Cluster labels for each point.
-        title (str): Optional plot title.
+    Supports 2D/3D; auto-reduces higher-dimensional data to 2D.
+    If save_html=True, saves plot as an .html file instead of opening it.
     """
-    # Convert data + labels into a Plotly-friendly format
     dims = len(data[0])
-    if dims not in (2, 3):
-        raise ValueError("Only 2D or 3D data can be visualized.")
 
-    # Build a dataframe-like structure
+    # Reduce >3D to 2D (first two features)
+    if dims > 3:
+        print(f"Data has {dims} dimensions — reducing to first 2 features for visualization.")
+        data = [point[:2] for point in data]
+        dims = 2
+
+    # Prepare data for Plotly
     points = []
     for p, l in zip(data, labels):
-        point = {"cluster": str(l)}
+        row = {"cluster": str(l)}
         for i, val in enumerate(p):
-            point[f"x{i+1}"] = val
-        points.append(point)
+            row[f"x{i+1}"] = val
+        points.append(row)
 
-    # --- 2D visualization ---
+    # 2D or 3D scatter
     if dims == 2:
-        fig = px.scatter(
-            points,
-            x="x1",
-            y="x2",
-            color="cluster",
-            title=title,
-            symbol="cluster",
-            opacity=0.8
-        )
-
-    # --- 3D visualization ---
-    elif dims == 3:
-        fig = px.scatter_3d(
-            points,
-            x="x1",
-            y="x2",
-            z="x3",
-            color="cluster",
-            title=title,
-            symbol="cluster",
-            opacity=0.8
-        )
+        fig = px.scatter(points, x="x1", y="x2", color="cluster",
+                         title=title, symbol="cluster", opacity=0.8)
+    else:
+        fig = px.scatter_3d(points, x="x1", y="x2", z="x3", color="cluster",
+                            title=title, symbol="cluster", opacity=0.8)
 
     fig.update_layout(
         template="plotly_white",
         legend_title_text="Clusters",
         title_x=0.5,
-        scene=dict(
-            xaxis_title="X1",
-            yaxis_title="X2",
-            zaxis_title="X3" if dims == 3 else None
-        ),
         margin=dict(l=0, r=0, b=0, t=40)
     )
 
-    fig.show()
+    if save_html:
+        filename = title.replace(" ", "_") + ".html"
+        fig.write_html(filename)
+        print(f"Saved visualization as: {filename}")
+    else:
+        fig.show()
